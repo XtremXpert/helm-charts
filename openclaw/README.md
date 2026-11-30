@@ -14,7 +14,7 @@ A Helm chart for deploying [OpenClaw](https://github.com/openclaw/openclaw) - Yo
 ### Add the Repository
 
 ```bash
-helm repo add bemade https://git.bemade.org/bemade/helm-charts/-/raw/main/
+helm repo add diverse-cite https://xtremxpert.github.io/helm-charts
 helm repo update
 ```
 
@@ -25,7 +25,7 @@ helm repo update
 kubectl create namespace openclaw
 
 # Install with API keys
-helm install openclaw bemade/openclaw \
+helm install openclaw diverse-cite/openclaw \
   --namespace openclaw \
   --set openclaw.hostname=openclaw.example.com \
   --set openclaw.secrets.anthropicApiKey=sk-ant-xxxxx \
@@ -37,7 +37,7 @@ helm install openclaw bemade/openclaw \
 For production, use a dedicated values file (recommended):
 
 ```bash
-helm install openclaw bemade/openclaw \
+helm install openclaw diverse-cite/openclaw \
   --namespace openclaw \
   -f values-openclaw.yaml
 ```
@@ -54,7 +54,7 @@ kubectl create secret generic openclaw-secrets \
   --from-literal=TELEGRAM_BOT_TOKEN=your-bot-token
 
 # Install without secrets in values
-helm install openclaw bemade/openclaw \
+helm install openclaw diverse-cite/openclaw \
   --namespace openclaw \
   --set openclaw.hostname=openclaw.example.com
 ```

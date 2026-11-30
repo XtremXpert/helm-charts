@@ -4,9 +4,9 @@ description: A Helm chart for deploying Keycloak - Identity and Access Managemen
 type: application
 version: 0.1.0
 appVersion: "26.0"
-home: https://git.bemade.org/bemade/helm-charts
+home: https://github.com/XtremXpert/helm-charts
 sources:
-  - https://git.bemade.org/bemade/helm-charts
+  - https://github.com/XtremXpert/helm-charts
   - https://www.keycloak.org/
 maintainers:
   - name: Bemade Inc.

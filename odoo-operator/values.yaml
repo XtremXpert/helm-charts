@@ -1,0 +1,49 @@
+# Valeurs de l'opérateur Odoo.
+#
+# L'opérateur surveille les objets OdooInstance et dérive les ressources :
+# déploiement Odoo, service, IngressRoute, PVC, sauvegardes et mises à niveau.
+
+image:
+  repository: ghcr.io/xtremxpert/odoo-operator
+  tag: v3.1.1
+  pullPolicy: Always
+
+replicaCount: 1
+
+# Arguments passés au binaire. Chaque clé devient --cle=valeur.
+args:
+  postgres-clusters-secret: postgres-clusters
+  default-odoo-image: odoo:18.0
+  default-storage-class: longhorn
+  default-storage-size: 2Gi
+  default-ingress-class: traefik
+  default-ingress-issuer: letsencrypt-prod
+  job-history-limit: 10
+
+# Ressources par défaut des conteneurs Odoo créés par l'opérateur.
+defaultOdooResources: '{"limits":{"cpu":"2000m","memory":"4Gi"},"requests":{"cpu":"400m","memory":"256Mi"}}'
+
+# Secrets TLS du webhook, alimentés par cert-manager.
+webhook:
+  caSecret: odoo-operator-webhook-ca
+  certSecret: odoo-operator-webhook-cert
+  # Durée de validité des certificats générés.
+  caDuration: 43800h
+  certDuration: 8760h
+
+# Les certificats du webhook sont créés par cert-manager ; désactiver si le
+# cluster fournit déjà cette chaîne.
+certManager:
+  enabled: true
+
+resources:
+  limits:
+    cpu: 250m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

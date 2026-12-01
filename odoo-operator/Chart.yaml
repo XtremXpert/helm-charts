@@ -1,0 +1,15 @@
+apiVersion: v2
+name: odoo-operator
+description: Opérateur Kubernetes pour Odoo — instances, sauvegardes, restaurations, mises à niveau et rafraîchissement d'environnements de recette
+type: application
+version: 0.1.0
+appVersion: "v3.1.1"
+home: https://github.com/XtremXpert/odoo-operator
+sources:
+  - https://github.com/XtremXpert/odoo-operator
+maintainers:
+  - name: XtremXpert
+keywords:
+  - odoo
+  - operator
+  - postgresql

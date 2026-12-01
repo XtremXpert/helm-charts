@@ -1,0 +1,17 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Values.webhook.caSecret }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  isCA: true
+  commonName: {{ .Values.webhook.caSecret }}
+  secretName: {{ .Values.webhook.caSecret }}
+  duration: {{ .Values.webhook.caDuration }}
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: odoo-operator-selfsigned-issuer
+    kind: Issuer
+    group: cert-manager.io

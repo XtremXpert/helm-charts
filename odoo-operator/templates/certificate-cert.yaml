@@ -1,0 +1,21 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Values.webhook.certSecret }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  secretName: {{ .Values.webhook.certSecret }}
+  duration: {{ .Values.webhook.certDuration }}
+  commonName: odoo-operator-webhook.{{ .Release.Namespace }}.svc
+  dnsNames:
+    - odoo-operator-webhook
+    - odoo-operator-webhook.{{ .Release.Namespace }}
+    - odoo-operator-webhook.{{ .Release.Namespace }}.svc
+    - odoo-operator-webhook.{{ .Release.Namespace }}.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: odoo-operator-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

@@ -1474,6 +1474,23 @@ entries:
     urls:
     - https://github.com/Bemade/helm-charts/releases/download/openclaw-0.1.6/openclaw-0.1.6.tgz
     version: 0.1.6
+  postgres-cluster:
+  - apiVersion: v2
+    appVersion: "17.6"
+    created: "2026-12-01T21:44:13.215776402Z"
+    description: Grappe PostgreSQL gérée par CloudNativePG — instances, stockage et
+      sauvegardes S3
+    digest: db598e3830df885869ab1772a4688f1364015fb50a053e1e6747bd0f308e3ed5
+    home: https://cloudnative-pg.io
+    keywords:
+    - postgresql
+    - cnpg
+    - database
+    name: postgres-cluster
+    type: application
+    urls:
+    - https://github.com/XtremXpert/helm-charts/releases/download/postgres-cluster-0.1.0/postgres-cluster-0.1.0.tgz
+    version: 0.1.0
   postgres-pgvector:
   - apiVersion: v2
     created: "2026-03-10T17:51:57.747247-04:00"
@@ -1492,4 +1509,4 @@ entries:
     urls:
     - postgres-pgvector/postgres-pgvector-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-01T21:34:42.866658078Z"
+generated: "2026-12-01T21:44:13.215879468Z"

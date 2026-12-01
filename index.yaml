@@ -978,6 +978,27 @@ entries:
     urls:
     - odoo-openapi/odoo-openapi-0.1.0.tgz
     version: 0.1.0
+  odoo-operator:
+  - apiVersion: v2
+    appVersion: v3.1.1
+    created: "2026-12-01T21:34:42.631469779Z"
+    description: Opérateur Kubernetes pour Odoo — instances, sauvegardes, restaurations,
+      mises à niveau et rafraîchissement d'environnements de recette
+    digest: b6d33f064430d1a791d845cf8f8ccbdf0034c9edec1e07681f810f38cfc81804
+    home: https://github.com/XtremXpert/odoo-operator
+    keywords:
+    - odoo
+    - operator
+    - postgresql
+    maintainers:
+    - name: XtremXpert
+    name: odoo-operator
+    sources:
+    - https://github.com/XtremXpert/odoo-operator
+    type: application
+    urls:
+    - https://github.com/XtremXpert/helm-charts/releases/download/odoo-operator-0.1.0/odoo-operator-0.1.0.tgz
+    version: 0.1.0
   onlyoffice:
   - annotations:
       catalog.cattle.io/display-name: OnlyOffice Document Server
@@ -1471,4 +1492,4 @@ entries:
     urls:
     - postgres-pgvector/postgres-pgvector-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-30T16:00:41.30740722Z"
+generated: "2026-12-01T21:34:42.866658078Z"

@@ -1,0 +1,11 @@
+apiVersion: v2
+name: postgres-cluster
+description: Grappe PostgreSQL gérée par CloudNativePG — instances, stockage et sauvegardes S3
+type: application
+version: 0.1.0
+appVersion: "17.6"
+home: https://cloudnative-pg.io
+keywords:
+  - postgresql
+  - cnpg
+  - database

@@ -1,0 +1,34 @@
+# Grappe PostgreSQL portée par CloudNativePG.
+#
+# Sur un nœud unique, une seule instance : deux processus sur la même machine
+# tombent ensemble et donnent l'illusion de la redondance.
+
+name: postgres
+instances: 1
+imageName: ghcr.io/cloudnative-pg/postgresql:17.6
+
+storage:
+  size: 20Gi
+  storageClass: longhorn
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 2Gi
+
+# Base et rôle créés à l'initialisation.
+bootstrap:
+  database: odoo
+  owner: odoo
+
+# Sauvegardes continues (WAL) vers S3 compatibles, avec restauration à un
+# instant précis. Le secret doit contenir ACCESS_KEY_ID et SECRET_ACCESS_KEY.
+backup:
+  enabled: true
+  destinationPath: s3://pbs-vezina@bhs/pg-root01
+  endpointURL: https://s3.bhs.io.cloud.ovh.net
+  secretName: cnpg-s3
+  retentionPolicy: 30d
+  schedule: "0 3 * * *"

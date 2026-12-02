@@ -1567,4 +1567,26 @@ entries:
     urls:
     - postgres-pgvector/postgres-pgvector-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-02T01:16:02.084266881Z"
+  vaultwarden:
+  - annotations:
+      catalog.cattle.io/display-name: Vaultwarden (coffre)
+      catalog.cattle.io/namespace: vaultwarden
+      catalog.cattle.io/release-name: vaultwarden
+    apiVersion: v2
+    appVersion: 1.37.3
+    created: "2026-12-02T02:07:31.902067345Z"
+    description: Vaultwarden (Bitwarden compatible) avec sauvegarde chiffrée et standby
+    digest: 609ffeea1e7493705d787dc898799c88237eef3fca20971decbca5da4701a169
+    home: https://github.com/XtremXpert/helm-charts
+    keywords:
+    - vaultwarden
+    - bitwarden
+    - coffre
+    name: vaultwarden
+    sources:
+    - https://github.com/dani-garcia/vaultwarden
+    type: application
+    urls:
+    - https://github.com/XtremXpert/helm-charts/releases/download/vaultwarden-0.1.0/vaultwarden-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-12-02T02:07:31.902215323Z"

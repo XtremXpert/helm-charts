@@ -1009,6 +1009,35 @@ entries:
       catalog.cattle.io/requests-memory: 4Gi
     apiVersion: v2
     appVersion: 10.0.0.1
+    created: "2026-12-02T01:16:01.332993058Z"
+    description: OnlyOffice Document Server (CE) — éditeur collaboratif pour Odoo
+    digest: f0a2feeed1850ac81075f660e092acc5a0be4271637761ab80b3be3894da1862
+    home: https://github.com/bemade/helm-charts
+    keywords:
+    - onlyoffice
+    - documentserver
+    - office
+    - odoo
+    maintainers:
+    - email: marc@bemade.org
+      name: Bemade Inc.
+      url: https://bemade.org
+    name: onlyoffice
+    sources:
+    - https://github.com/bemade/helm-charts
+    type: application
+    urls:
+    - https://github.com/XtremXpert/helm-charts/releases/download/onlyoffice-1.3.1/onlyoffice-1.3.1.tgz
+    version: 1.3.1
+  - annotations:
+      catalog.cattle.io/display-name: OnlyOffice Document Server
+      catalog.cattle.io/namespace: onlyoffice
+      catalog.cattle.io/os: linux
+      catalog.cattle.io/release-name: onlyoffice
+      catalog.cattle.io/requests-cpu: "2"
+      catalog.cattle.io/requests-memory: 4Gi
+    apiVersion: v2
+    appVersion: 10.0.0.1
     created: "2026-12-02T01:04:09.479017248Z"
     description: OnlyOffice Document Server (CE) — éditeur collaboratif pour Odoo
     digest: 4882313ee21327ead7c16b6e1573bc5e39ff4b1c8dcdb5e8b71f4bc7fcd31d2e
@@ -1538,4 +1567,4 @@ entries:
     urls:
     - postgres-pgvector/postgres-pgvector-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-02T01:04:09.479131086Z"
+generated: "2026-12-02T01:16:02.084266881Z"

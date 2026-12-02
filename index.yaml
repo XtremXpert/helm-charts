@@ -1574,6 +1574,27 @@ entries:
       catalog.cattle.io/release-name: vaultwarden
     apiVersion: v2
     appVersion: 1.37.3
+    created: "2026-12-02T03:19:02.400475356Z"
+    description: Vaultwarden (Bitwarden compatible) avec sauvegarde chiffrée et standby
+    digest: baf1027810b55da75f7f5587bccced4d891e3ac9171435f17d2fb80cbc7c573e
+    home: https://github.com/XtremXpert/helm-charts
+    keywords:
+    - vaultwarden
+    - bitwarden
+    - coffre
+    name: vaultwarden
+    sources:
+    - https://github.com/dani-garcia/vaultwarden
+    type: application
+    urls:
+    - https://github.com/XtremXpert/helm-charts/releases/download/vaultwarden-0.1.6/vaultwarden-0.1.6.tgz
+    version: 0.1.6
+  - annotations:
+      catalog.cattle.io/display-name: Vaultwarden (coffre)
+      catalog.cattle.io/namespace: vaultwarden
+      catalog.cattle.io/release-name: vaultwarden
+    apiVersion: v2
+    appVersion: 1.37.3
     created: "2026-12-02T03:18:51.69612147Z"
     description: Vaultwarden (Bitwarden compatible) avec sauvegarde chiffrée et standby
     digest: 22fd31368499396ff7e7f9646d95348699cbe60526557e4042c68e6589a96d1c
@@ -1694,4 +1715,4 @@ entries:
     urls:
     - https://github.com/XtremXpert/helm-charts/releases/download/vaultwarden-0.1.0/vaultwarden-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-02T03:18:51.69619362Z"
+generated: "2026-12-02T03:19:02.400576676Z"

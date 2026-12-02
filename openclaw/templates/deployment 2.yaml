@@ -1,0 +1,235 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "openclaw.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "openclaw.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # Recreate strategy required for single-writer PVC
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "openclaw.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "openclaw.selectorLabels" . | nindent 8 }}
+      annotations:
+        config-hash: {{ .Values.openclaw.config | toJson | sha256sum }}
+        {{- with .Values.openclaw.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- if .Values.openclaw.serviceAccount.create }}
+      serviceAccountName: {{ include "openclaw.fullname" . }}
+      {{- else }}
+      automountServiceAccountToken: false
+      {{- end }}
+      securityContext:
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+        {{- with .Values.openclaw.podSecurityContext }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.openclaw.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.openclaw.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # Init container: migrate old paths, copy config from ConfigMap to PVC, inject gateway token, prepare workspace
+      initContainers:
+        - name: init-config
+          image: busybox:1.37
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              # Migration: Fix old home paths from previous versions
+              # Check if data exists and migrate /home/openclaw -> {{ .Values.openclaw.homeDir }}
+              if [ -d "{{ .Values.openclaw.homeDir }}/.openclaw" ]; then
+                echo "Checking for old home paths to migrate..."
+                find {{ .Values.openclaw.homeDir }}/.openclaw -name "*.json" -type f 2>/dev/null | while read f; do
+                  if grep -q "/home/openclaw" "$f" 2>/dev/null; then
+                    echo "Migrating: $f"
+                    sed -i 's|/home/openclaw|{{ .Values.openclaw.homeDir }}|g' "$f"
+                  fi
+                done
+                # Also fix sessions.jsonl files which may contain hardcoded paths
+                find {{ .Values.openclaw.homeDir }}/.openclaw -name "*.jsonl" -type f 2>/dev/null | while read f; do
+                  if grep -q "/home/openclaw" "$f" 2>/dev/null; then
+                    echo "Migrating: $f"
+                    sed -i 's|/home/openclaw|{{ .Values.openclaw.homeDir }}|g' "$f"
+                  fi
+                done
+              fi
+              cp /config/openclaw.json {{ .Values.openclaw.homeDir }}/.openclaw/openclaw.json
+              # Inject gateway token from K8s Secret into config JSON
+              if [ -n "$OPENCLAW_GATEWAY_TOKEN" ]; then
+                sed -i 's/"mode": "token"/"mode": "token", "token": "'"$OPENCLAW_GATEWAY_TOKEN"'"/' {{ .Values.openclaw.homeDir }}/.openclaw/openclaw.json
+              fi
+              mkdir -p {{ .Values.openclaw.homeDir }}/.openclaw/workspace
+              {{- if and .Values.openclaw.plugins .Values.openclaw.plugins.odooDiscuss .Values.openclaw.plugins.odooDiscuss.enabled }}
+              # Clean stale plugin artifacts from previous deploys
+              rm -rf {{ .Values.openclaw.homeDir }}/.openclaw/extensions/odoo-discuss
+              rm -rf {{ .Values.openclaw.homeDir }}/.openclaw/plugins/@bemade
+              # Copy plugin files from ConfigMap to extensions/ for discovery
+              mkdir -p {{ .Values.openclaw.homeDir }}/.openclaw/extensions/odoo-discuss
+              cp /plugins/odoo-discuss/openclaw.plugin.json {{ .Values.openclaw.homeDir }}/.openclaw/extensions/odoo-discuss/
+              cp /plugins/odoo-discuss/package.json {{ .Values.openclaw.homeDir }}/.openclaw/extensions/odoo-discuss/
+              cp /plugins/odoo-discuss/index.ts {{ .Values.openclaw.homeDir }}/.openclaw/extensions/odoo-discuss/
+              echo "Plugin files installed to extensions/odoo-discuss:"
+              ls -la {{ .Values.openclaw.homeDir }}/.openclaw/extensions/odoo-discuss/
+              echo "--- openclaw.plugin.json ---"
+              cat {{ .Values.openclaw.homeDir }}/.openclaw/extensions/odoo-discuss/openclaw.plugin.json
+              {{- end }}
+          {{- if .Values.openclaw.secrets.gatewayToken }}
+          env:
+            - name: OPENCLAW_GATEWAY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "openclaw.fullname" . }}-secrets
+                  key: OPENCLAW_GATEWAY_TOKEN
+          {{- end }}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          resources:
+            requests:
+              memory: 32Mi
+              cpu: 50m
+            limits:
+              memory: 64Mi
+              cpu: 100m
+          volumeMounts:
+            - name: openclaw-data
+              mountPath: {{ .Values.openclaw.homeDir }}/.openclaw
+            - name: openclaw-config
+              mountPath: /config
+            {{- if and .Values.openclaw.plugins .Values.openclaw.plugins.odooDiscuss .Values.openclaw.plugins.odooDiscuss.enabled }}
+            - name: plugin-odoo-discuss
+              mountPath: /plugins/odoo-discuss
+            {{- end }}
+      containers:
+        - name: gateway
+          image: "{{ .Values.openclaw.image.repository }}:{{ .Values.openclaw.image.tag }}"
+          imagePullPolicy: {{ .Values.openclaw.image.pullPolicy }}
+          {{- with .Values.openclaw.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if .Values.openclaw.command }}
+          command: {{- toYaml .Values.openclaw.command | nindent 12 }}
+          {{- end }}
+          {{- if .Values.openclaw.args }}
+          args: {{- toYaml .Values.openclaw.args | nindent 12 }}
+          {{- else }}
+          # Default: pass openclaw.mjs script + gateway subcommand as args to node ENTRYPOINT
+          args:
+            - /app/openclaw.mjs
+            - gateway
+            - --port
+            - "{{ .Values.openclaw.port }}"
+          {{- end }}
+          resources:
+            requests:
+              cpu: {{ .Values.openclaw.resources.requests.cpu }}
+              memory: {{ .Values.openclaw.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.openclaw.resources.limits.cpu }}
+              memory: {{ .Values.openclaw.resources.limits.memory }}
+          ports:
+            - name: gateway
+              containerPort: {{ .Values.openclaw.port }}
+              protocol: TCP
+          env:
+            # Required runtime env vars
+            - name: HOME
+              value: {{ .Values.openclaw.homeDir }}
+            - name: OPENCLAW_CONFIG_DIR
+              value: {{ .Values.openclaw.homeDir }}/.openclaw
+            - name: NODE_ENV
+              value: production
+            # Built-in secrets (mapped to standard env vars)
+            {{- if .Values.openclaw.secrets.anthropicApiKey }}
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "openclaw.fullname" . }}-secrets
+                  key: ANTHROPIC_API_KEY
+            {{- end }}
+            {{- if .Values.openclaw.secrets.openaiApiKey }}
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "openclaw.fullname" . }}-secrets
+                  key: OPENAI_API_KEY
+            {{- end }}
+            {{- if .Values.openclaw.secrets.gatewayToken }}
+            - name: OPENCLAW_GATEWAY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "openclaw.fullname" . }}-secrets
+                  key: OPENCLAW_GATEWAY_TOKEN
+            {{- end }}
+            # Extra secrets (generic key/value → env vars)
+            {{- range $envVar, $value := .Values.openclaw.secrets.extra }}
+            {{- if $value }}
+            - name: {{ $envVar }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "openclaw.fullname" $ }}-secrets
+                  key: {{ $envVar }}
+            {{- end }}
+            {{- end }}
+            # Extra plain env vars
+            {{- range $key, $value := .Values.openclaw.extraEnv }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          volumeMounts:
+            - name: openclaw-data
+              mountPath: {{ .Values.openclaw.homeDir }}/.openclaw
+            - name: tmp-volume
+              mountPath: /tmp
+          # Liveness probe: lightweight httpGet
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.openclaw.probes.liveness.path | default "/health" }}
+              port: {{ .Values.openclaw.port }}
+            initialDelaySeconds: {{ .Values.openclaw.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.openclaw.probes.liveness.periodSeconds }}
+            timeoutSeconds: 5
+          # Readiness probe: lightweight httpGet
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.openclaw.probes.readiness.path | default "/health" }}
+              port: {{ .Values.openclaw.port }}
+            initialDelaySeconds: {{ .Values.openclaw.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.openclaw.probes.readiness.periodSeconds }}
+            timeoutSeconds: 5
+      volumes:
+        - name: openclaw-config
+          configMap:
+            name: {{ include "openclaw.fullname" . }}-config
+        - name: openclaw-data
+          {{- if .Values.openclaw.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "openclaw.fullname" . }}-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp-volume
+          emptyDir: {}
+        {{- if and .Values.openclaw.plugins .Values.openclaw.plugins.odooDiscuss .Values.openclaw.plugins.odooDiscuss.enabled }}
+        - name: plugin-odoo-discuss
+          configMap:
+            name: {{ include "openclaw.fullname" . }}-plugin-odoo
+        {{- end }}

@@ -1,0 +1,29 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: odoo-operator-validating-webhook
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+  annotations:
+    cert-manager.io/inject-ca-from: {{ .Release.Namespace }}/{{ .Values.webhook.caSecret }}
+webhooks:
+  - name: vodooinstance.kb.io
+    clientConfig:
+      service:
+        namespace: {{ .Release.Namespace }}
+        name: odoo-operator-webhook
+        path: /validate-bemade-org-v1alpha1-odooinstance
+        port: 443
+    rules:
+      - operations: ["UPDATE"]
+        apiGroups: ["bemade.org"]
+        apiVersions: ["v1alpha1"]
+        resources: ["odooinstances"]
+        scope: Namespaced
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    sideEffects: None
+    timeoutSeconds: 10
+    admissionReviewVersions: ["v1"]

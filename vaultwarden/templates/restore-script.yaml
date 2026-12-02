@@ -13,6 +13,17 @@ data:
     # A executer application arretee (replicaCount 0) : ce job remplace la base.
     set -eu
     apk add --no-cache -q sqlite rclone age tar >/dev/null
+    # Garde-fou : on ne restaure jamais sous une instance en marche.
+    TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token 2>/dev/null || true)
+    if [ -n "$TOKEN" ]; then
+      RUNNING=$(wget -qO- --no-check-certificate --header="Authorization: Bearer $TOKEN" \
+        "https://kubernetes.default.svc/api/v1/namespaces/$POD_NAMESPACE/pods?labelSelector=app%3Dvaultwarden" 2>/dev/null \
+        | grep -c '"phase":"Running"' || true)
+      if [ "${RUNNING:-0}" -gt 0 ]; then
+        echo "instance en marche ($RUNNING pod) : restauration annulee"
+        exit 3
+      fi
+    fi
     LATEST=$(rclone lsf --files-only "$BACKUP_BUCKET/" 2>/dev/null | grep -E '\.age$' | sort | tail -1)
     [ -n "$LATEST" ] || { echo "aucune sauvegarde dans $BACKUP_BUCKET"; exit 2; }
     echo "derniere sauvegarde : $LATEST"

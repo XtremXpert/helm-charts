@@ -1,0 +1,62 @@
+{{- if .Values.restore.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-restore
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: authentik-restore
+data:
+  restore.sh: |
+    #!/bin/sh
+    # Restaure la derniere sauvegarde chiffree : base + media.
+    # A executer instance arretee (replicas 0) : le script remplace la base.
+    set -eu
+    apk add --no-cache -q postgresql17-client rclone age tar >/dev/null
+
+    # Garde-fou : si l instance a demarre depuis la derniere restauration,
+    # ses donnees sont plus recentes que la sauvegarde. On ne les ecrase pas.
+    if [ -e "{{ .Values.restore.mediaMountPath }}/.restored-at" ] && \
+       [ -e "{{ .Values.restore.mediaMountPath }}/.instance-started" ] && \
+       [ "{{ .Values.restore.mediaMountPath }}/.instance-started" -nt "{{ .Values.restore.mediaMountPath }}/.restored-at" ]; then
+      echo "instance demarree depuis la derniere restauration : restauration annulee (failback a faire)"
+      exit 4
+    fi
+
+    LATEST=$(rclone lsf --files-only "$BACKUP_BUCKET/" 2>/dev/null | grep -E '\.age$' | sort | tail -1)
+    [ -n "$LATEST" ] || { echo "aucune sauvegarde dans $BACKUP_BUCKET"; exit 2; }
+    echo "derniere sauvegarde : $LATEST"
+
+    rm -rf /work/* ; mkdir -p /work
+    rclone copyto "$BACKUP_BUCKET/$LATEST" /work/latest.age
+    age -d -i "/keys/$AGE_IDENTITY_KEY" /work/latest.age | tar xzf - -C /work
+    DIR=$(ls -d /work/ak-* 2>/dev/null | head -1)
+    [ -n "$DIR" ] || { echo "archive vide"; exit 2; }
+    pg_restore -l "$DIR/authentik.dump" >/dev/null
+
+    export PGPASSWORD="$AUTHENTIK_POSTGRESQL__PASSWORD"
+    PG="psql -h $AUTHENTIK_POSTGRESQL__HOST -p $AUTHENTIK_POSTGRESQL__PORT -U postgres -d postgres -v ON_ERROR_STOP=1"
+    # le role applicatif doit exister avant de restaurer
+    $PG -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='$AUTHENTIK_POSTGRESQL__USER') THEN CREATE ROLE \"$AUTHENTIK_POSTGRESQL__USER\" LOGIN PASSWORD '$AUTHENTIK_POSTGRESQL__PASSWORD'; END IF; END \$\$;"
+    $PG -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='$AUTHENTIK_POSTGRESQL__NAME' AND pid <> pg_backend_pid();" >/dev/null
+    $PG -c "DROP DATABASE IF EXISTS \"$AUTHENTIK_POSTGRESQL__NAME\";"
+    $PG -c "CREATE DATABASE \"$AUTHENTIK_POSTGRESQL__NAME\" OWNER \"$AUTHENTIK_POSTGRESQL__USER\";"
+
+    pg_restore -h "$AUTHENTIK_POSTGRESQL__HOST" -p "$AUTHENTIK_POSTGRESQL__PORT" -U postgres \
+               -d "$AUTHENTIK_POSTGRESQL__NAME" --no-owner --no-acl "$DIR/authentik.dump" 2>&1 | tail -3
+    $PG -d "$AUTHENTIK_POSTGRESQL__NAME" <<SQL
+    ALTER DATABASE "$AUTHENTIK_POSTGRESQL__NAME" OWNER TO "$AUTHENTIK_POSTGRESQL__USER";
+    GRANT ALL ON DATABASE "$AUTHENTIK_POSTGRESQL__NAME" TO "$AUTHENTIK_POSTGRESQL__USER";
+    ALTER SCHEMA public OWNER TO "$AUTHENTIK_POSTGRESQL__USER";
+    GRANT ALL ON SCHEMA public TO "$AUTHENTIK_POSTGRESQL__USER";
+    GRANT ALL ON ALL TABLES IN SCHEMA public TO "$AUTHENTIK_POSTGRESQL__USER";
+    GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO "$AUTHENTIK_POSTGRESQL__USER";
+    SQL
+
+    if [ -e "$DIR/media.tar.gz" ] && [ -d "{{ .Values.restore.mediaMountPath }}" ]; then
+      rm -rf "{{ .Values.restore.mediaMountPath }}"/*
+      tar -C / -xzf "$DIR/media.tar.gz"
+    fi
+    touch "{{ .Values.restore.mediaMountPath }}/.restored-at"
+    echo "restauration terminee depuis $LATEST"
+{{- end }}

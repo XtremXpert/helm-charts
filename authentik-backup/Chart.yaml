@@ -2,7 +2,7 @@ apiVersion: v2
 name: authentik-backup
 description: Sauvegarde chiffrée de la base et du média Authentik, et restauration pour un standby
 type: application
-version: 0.1.0
+version: 0.1.1
 appVersion: "2026.8.7"
 home: https://github.com/XtremXpert/helm-charts
 keywords:

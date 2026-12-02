@@ -1,0 +1,80 @@
+{{- if .Values.restore.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: authentik-restore
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: authentik-restore
+spec:
+  schedule: {{ .Values.restore.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: restore
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              command: ["/bin/sh", "/scripts/restore.sh"]
+              envFrom:
+                - secretRef:
+                    name: {{ .Values.restore.targetSecret }}
+              env:
+                - name: BACKUP_BUCKET
+                  value: {{ printf "s3:%s" .Values.backup.bucket | quote }}
+                - name: AGE_IDENTITY_KEY
+                  value: {{ .Values.restore.ageIdentityKey | quote }}
+                - name: RCLONE_CONFIG_S3_TYPE
+                  value: "s3"
+                - name: RCLONE_CONFIG_S3_PROVIDER
+                  value: "Other"
+                - name: RCLONE_CONFIG_S3_ENDPOINT
+                  value: {{ .Values.backup.s3Endpoint | quote }}
+                - name: RCLONE_CONFIG_S3_REGION
+                  value: {{ .Values.backup.s3Region | quote }}
+                - name: RCLONE_CONFIG_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: RCLONE_CONFIG_S3_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.backup.existingSecret }}
+                      key: RCLONE_CONFIG_S3_ACCESS_KEY_ID
+                - name: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.backup.existingSecret }}
+                      key: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: keys
+                  mountPath: /keys
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                {{- if .Values.restore.mediaClaim }}
+                - name: media
+                  mountPath: {{ .Values.restore.mediaMountPath }}
+                {{- end }}
+          volumes:
+            - name: scripts
+              configMap:
+                name: authentik-restore
+            - name: keys
+              secret:
+                secretName: {{ .Values.restore.ageIdentitySecret }}
+            - name: work
+              emptyDir: {}
+            {{- if .Values.restore.mediaClaim }}
+            - name: media
+              persistentVolumeClaim:
+                claimName: {{ .Values.restore.mediaClaim }}
+            {{- end }}
+{{- end }}

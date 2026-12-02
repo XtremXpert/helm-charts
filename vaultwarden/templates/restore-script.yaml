@@ -33,11 +33,15 @@ data:
     DIR=$(ls -d /work/vw-* 2>/dev/null | head -1)
     [ -n "$DIR" ] || { echo "archive vide"; exit 2; }
     sqlite3 "$DIR/db.sqlite3" "PRAGMA integrity_check;" | grep -qx ok
-    # remplacement : l'ancien jeu reste en .old jusqu'a verification
+    # remplacement : l'ancien jeu reste en .old jusqu'a verification.
+    # Les .old d'une execution precedente sont retires d'abord : sans cela,
+    # le mv echoue des que le dossier cible existe encore.
     for f in db.sqlite3 rsa_key.pem config.json; do
+      rm -f "/data/$f.old"
       [ -e "/data/$f" ] && mv "/data/$f" "/data/$f.old"
     done
     for d in attachments sends; do
+      rm -rf "/data/$d.old"
       [ -e "/data/$d" ] && mv "/data/$d" "/data/$d.old"
     done
     cp "$DIR/db.sqlite3" /data/

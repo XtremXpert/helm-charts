@@ -49,7 +49,6 @@ data:
     for f in attachments sends config.json; do
       [ -e "$DIR/$f" ] && cp -r "$DIR/$f" /data/
     done
-    rm -f /data/*.old
-    rm -rf /data/attachments.old /data/sends.old
+    rm -rf /data/*.old
     echo "restauration terminee depuis $LATEST"
 {{- end }}

@@ -1,5 +1,25 @@
 apiVersion: v1
 entries:
+  authentik-backup:
+  - annotations:
+      catalog.cattle.io/display-name: Authentik — sauvegarde et standby
+      catalog.cattle.io/namespace: authentik
+      catalog.cattle.io/release-name: authentik-backup
+    apiVersion: v2
+    appVersion: 2026.8.7
+    created: "2026-12-02T12:49:26.847861947Z"
+    description: Sauvegarde chiffrée de la base et du média Authentik, et restauration
+      pour un standby
+    digest: 14a4270b3b5fda37d7da41a0c1f1c51eba546e9cbca465e310c7a1cc6244c04b
+    home: https://github.com/XtremXpert/helm-charts
+    keywords:
+    - authentik
+    - backup
+    name: authentik-backup
+    type: application
+    urls:
+    - https://github.com/XtremXpert/helm-charts/releases/download/authentik-backup-0.1.0/authentik-backup-0.1.0.tgz
+    version: 0.1.0
   internal-ca:
   - apiVersion: v2
     appVersion: 1.0.0
@@ -1735,4 +1755,4 @@ entries:
     urls:
     - https://github.com/XtremXpert/helm-charts/releases/download/vaultwarden-0.1.0/vaultwarden-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-02T12:17:54.209103981Z"
+generated: "2026-12-02T12:49:26.847950218Z"

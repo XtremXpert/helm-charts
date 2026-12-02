@@ -33,6 +33,17 @@ data:
     DIR=$(ls -d /work/vw-* 2>/dev/null | head -1)
     [ -n "$DIR" ] || { echo "archive vide"; exit 2; }
     sqlite3 "$DIR/db.sqlite3" "PRAGMA integrity_check;" | grep -qx ok
+    # Garde-fou de sens : si la base locale est plus recente que la sauvegarde,
+    # c'est que le standby a servi pendant une panne. La restauration est
+    # annulee : ecraser ces donnees perdrait tout ce qui a ete fait depuis.
+    if [ -e /data/db.sqlite3 ]; then
+      TS_LOCAL=$(date -u -d "@$(stat -c %Y /data/db.sqlite3)" +%Y%m%d-%H%M%S)
+      TS_SAUV=$(basename "$LATEST" | sed -E 's/^vw-([0-9]{8}-[0-9]{6}).*$/\1/')
+      if [ "$TS_LOCAL" \> "$TS_SAUV" ]; then
+        echo "base locale ($TS_LOCAL) plus recente que la sauvegarde ($TS_SAUV) : restauration annulee, failback a faire"
+        exit 4
+      fi
+    fi
     # remplacement : l'ancien jeu reste en .old jusqu'a verification.
     # Les .old d'une execution precedente sont retires d'abord : sans cela,
     # le mv echoue des que le dossier cible existe encore.

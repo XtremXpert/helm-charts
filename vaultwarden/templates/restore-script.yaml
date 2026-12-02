@@ -1,0 +1,40 @@
+{{- if .Values.standby.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "vaultwarden.fullname" . }}-restore
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "vaultwarden.fullname" . }}
+data:
+  restore.sh: |
+    #!/bin/sh
+    # Restaure la derniere sauvegarde chiffree dans /data.
+    # A executer application arretee (replicaCount 0) : ce job remplace la base.
+    set -eu
+    apk add --no-cache -q sqlite rclone age tar >/dev/null
+    LATEST=$(rclone lsf --files-only "$BACKUP_BUCKET/" 2>/dev/null | grep -E '\.age$' | sort | tail -1)
+    [ -n "$LATEST" ] || { echo "aucune sauvegarde dans $BACKUP_BUCKET"; exit 2; }
+    echo "derniere sauvegarde : $LATEST"
+    rm -rf /work/* ; mkdir -p /work
+    rclone copyto "$BACKUP_BUCKET/$LATEST" /work/latest.age
+    age -d -i "/keys/$AGE_IDENTITY_KEY" /work/latest.age | tar xzf - -C /work
+    DIR=$(ls -d /work/vw-* 2>/dev/null | head -1)
+    [ -n "$DIR" ] || { echo "archive vide"; exit 2; }
+    sqlite3 "$DIR/db.sqlite3" "PRAGMA integrity_check;" | grep -qx ok
+    # remplacement : l'ancien jeu reste en .old jusqu'a verification
+    for f in db.sqlite3 rsa_key.pem config.json; do
+      [ -e "/data/$f" ] && mv "/data/$f" "/data/$f.old"
+    done
+    for d in attachments sends; do
+      [ -e "/data/$d" ] && mv "/data/$d" "/data/$d.old"
+    done
+    cp "$DIR/db.sqlite3" /data/
+    cp "$DIR/rsa_key.pem" /data/
+    for f in attachments sends config.json; do
+      [ -e "$DIR/$f" ] && cp -r "$DIR/$f" /data/
+    done
+    rm -f /data/*.old
+    rm -rf /data/attachments.old /data/sends.old
+    echo "restauration terminee depuis $LATEST"
+{{- end }}

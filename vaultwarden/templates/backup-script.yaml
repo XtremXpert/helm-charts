@@ -1,0 +1,28 @@
+{{- if .Values.backup.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "vaultwarden.fullname" . }}-backup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "vaultwarden.fullname" . }}
+data:
+  backup.sh: |
+    #!/bin/sh
+    set -eu
+    apk add --no-cache -q sqlite rclone age tar >/dev/null
+    TS=$(date -u +%Y%m%d-%H%M%S)
+    W=/work/vw-$TS; mkdir -p "$W"
+    # copie coherente de la base (API de sauvegarde, WAL inclus)
+    sqlite3 /data/db.sqlite3 ".backup '$W/db.sqlite3'"
+    sqlite3 "$W/db.sqlite3" "PRAGMA integrity_check;" | grep -qx ok
+    cp /data/rsa_key.pem "$W/"
+    for d in attachments sends config.json; do
+      [ -e "/data/$d" ] && cp -r "/data/$d" "$W/"
+    done
+    tar -C /work -czf "/work/vw-$TS.tar.gz" "vw-$TS"
+    age -r "$AGE_RECIPIENT" -o "/work/vw-$TS.tar.gz.age" "/work/vw-$TS.tar.gz"
+    rclone copyto "/work/vw-$TS.tar.gz.age" "$BACKUP_BUCKET/vw-$TS.tar.gz.age"
+    rclone delete --min-age "${RETENTION_DAYS}d" "$BACKUP_BUCKET/"
+    echo "sauvegarde vw-$TS envoyee"
+{{- end }}

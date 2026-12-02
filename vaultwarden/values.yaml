@@ -1,0 +1,83 @@
+# Vaultwarden — coffre de mots de passe.
+#
+# Deux usages dans une seule recette :
+#   - le primaire, avec sauvegarde chiffrée nocturne vers S3 ;
+#   - le standby, arrêté, qui restaure la dernière sauvegarde chaque nuit pour
+#     être prêt à démarrer.
+
+replicaCount: 1
+
+image:
+  repository: vaultwarden/server
+  tag: "1.37.3"
+  pullPolicy: IfNotPresent
+
+strategy:
+  type: Recreate
+
+env:
+  domain: https://coffre.diverse-cite.com
+  signupsAllowed: "false"
+  invitationsAllowed: "false"
+  showPasswordHint: "false"
+  rocketPort: "80"
+
+# Jeton d'administration. Secret existant de préférence : il ne doit pas être
+# régénéré à chaque mise à jour du chart.
+adminToken:
+  existingSecret: vaultwarden-admin
+  key: ADMIN_TOKEN
+  # Utilisé seulement si existingSecret est vide.
+  value: ""
+
+persistence:
+  enabled: true
+  storageClass: longhorn
+  size: 2Gi
+  existingClaim: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  hostname: coffre.example.org
+  clusterIssuer: letsencrypt-cloudflare
+  tlsSecretName: vaultwarden-cert
+
+# Sauvegarde nocturne : copie SQLite cohérente, chiffrée avec age, poussée sur S3.
+backup:
+  enabled: false
+  schedule: "15 2 * * *"
+  # Clé PUBLIQUE age. La clé privée correspondante doit être conservée hors du
+  # cluster : sans elle, aucune sauvegarde n'est récupérable.
+  ageRecipient: ""
+  bucket: pbs-vezina/vaultwarden
+  s3Endpoint: https://s3.bhs.io.cloud.ovh.net
+  s3Region: bhs
+  existingSecret: vaultwarden-backup-s3
+  retentionDays: 30
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+
+# Standby : l'application reste arrêtée, un job restaure la dernière sauvegarde
+# chaque nuit. Pour démarrer : replicaCount à 1 et bascule du nom d'hôte.
+standby:
+  enabled: false
+  schedule: "45 2 * * *"
+  ageIdentitySecret: vaultwarden-age-identity
+  ageIdentityKey: vaultwarden.agekey
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi

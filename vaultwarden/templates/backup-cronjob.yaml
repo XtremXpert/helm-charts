@@ -1,0 +1,69 @@
+{{- if .Values.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "vaultwarden.fullname" . }}-backup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "vaultwarden.fullname" . }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: alpine:3.21
+              command: ["/bin/sh", "/scripts/backup.sh"]
+              env:
+                - name: AGE_RECIPIENT
+                  value: {{ .Values.backup.ageRecipient | quote }}
+                - name: BACKUP_BUCKET
+                  value: {{ printf "s3:%s" .Values.backup.bucket | quote }}
+                - name: RETENTION_DAYS
+                  value: {{ .Values.backup.retentionDays | quote }}
+                - name: RCLONE_CONFIG_S3_TYPE
+                  value: "s3"
+                - name: RCLONE_CONFIG_S3_PROVIDER
+                  value: "Other"
+                - name: RCLONE_CONFIG_S3_ENDPOINT
+                  value: {{ .Values.backup.s3Endpoint | quote }}
+                - name: RCLONE_CONFIG_S3_REGION
+                  value: {{ .Values.backup.s3Region | quote }}
+                - name: RCLONE_CONFIG_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: RCLONE_CONFIG_S3_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.backup.existingSecret }}
+                      key: RCLONE_CONFIG_S3_ACCESS_KEY_ID
+                - name: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.backup.existingSecret }}
+                      key: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+              resources:
+                {{- toYaml .Values.backup.resources | nindent 16 }}
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: scripts
+                  mountPath: /scripts
+                - name: work
+                  mountPath: /work
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ include "vaultwarden.claimName" . }}
+            - name: scripts
+              configMap:
+                name: {{ include "vaultwarden.fullname" . }}-backup
+            - name: work
+              emptyDir: {}
+{{- end }}

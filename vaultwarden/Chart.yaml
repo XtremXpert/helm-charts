@@ -1,0 +1,17 @@
+apiVersion: v2
+name: vaultwarden
+description: Vaultwarden (Bitwarden compatible) avec sauvegarde chiffrée et standby
+type: application
+version: 0.1.0
+appVersion: "1.37.3"
+home: https://github.com/XtremXpert/helm-charts
+sources:
+  - https://github.com/dani-garcia/vaultwarden
+keywords:
+  - vaultwarden
+  - bitwarden
+  - coffre
+annotations:
+  catalog.cattle.io/display-name: Vaultwarden (coffre)
+  catalog.cattle.io/namespace: vaultwarden
+  catalog.cattle.io/release-name: vaultwarden

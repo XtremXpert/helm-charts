@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: odoo-sfu
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: odoo-sfu
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: odoo-sfu
+  template:
+    metadata:
+      labels:
+        app: odoo-sfu
+    spec:
+      # Le média WebRTC a besoin de la plage UDP directement sur le réseau du
+      # nœud : l'hôte redirige 40000-40009 vers la VM.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: odoo-sfu
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.env.port | int }}
+              protocol: TCP
+          env:
+            - name: PUBLIC_IP
+              value: {{ .Values.env.publicIp | quote }}
+            - name: PORT
+              value: {{ .Values.env.port | quote }}
+            - name: RTC_MIN_PORT
+              value: {{ .Values.env.rtcMinPort | quote }}
+            - name: RTC_MAX_PORT
+              value: {{ .Values.env.rtcMaxPort | quote }}
+            - name: NUM_WORKERS
+              value: {{ .Values.env.workers | quote }}
+            - name: PROXY
+              value: {{ .Values.env.proxy | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.env.logLevel | quote }}
+            - name: AUTH_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.authKey.existingSecret }}
+                  key: {{ .Values.authKey.key }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

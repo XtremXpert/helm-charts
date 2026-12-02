@@ -1,0 +1,47 @@
+# SFU WebRTC qui sert les appels audio/vidéo d'Odoo.
+#
+# Particularité : le pod tourne en hostNetwork. Le média WebRTC ne passe pas
+# par Traefik — il est redirigé par l'hôte Proxmox vers la VM, sur une plage
+# UDP/TCP que le pare-feu public doit laisser entrer. Voir docs/vpn.md.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/diverse-cite-com/odoo-sfu
+  tag: "1.3.3"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: ghcr-diverse-cite
+
+env:
+  # IP publique annoncée aux clients WebRTC : celle du serveur qui redirige
+  # la plage média vers la VM.
+  publicIp: "51.161.87.182"
+  port: "8070"
+  rtcMinPort: "40000"
+  rtcMaxPort: "40009"
+  workers: "2"
+  proxy: "1"
+  logLevel: "info"
+
+authKey:
+  existingSecret: odoo-sfu
+  key: AUTH_KEY
+
+service:
+  port: 8070
+
+ingress:
+  enabled: false
+  hostname: sfu.example.org
+  clusterIssuer: letsencrypt-cloudflare
+  tlsSecretName: sfu-cert
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "2"
+    memory: 512Mi

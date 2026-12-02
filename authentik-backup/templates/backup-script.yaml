@@ -1,0 +1,33 @@
+{{- if .Values.backup.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-backup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: authentik-backup
+data:
+  backup.sh: |
+    #!/bin/sh
+    set -eu
+    apk add --no-cache -q postgresql17-client rclone age tar >/dev/null
+    TS=$(date -u +%Y%m%d-%H%M%S)
+    W=/work/ak-$TS; mkdir -p "$W"
+    export PGPASSWORD="$AUTHENTIK_POSTGRESQL__PASSWORD"
+    pg_dump -h "$AUTHENTIK_POSTGRESQL__HOST" -p "$AUTHENTIK_POSTGRESQL__PORT" \
+            -U "$AUTHENTIK_POSTGRESQL__USER" -d "$AUTHENTIK_POSTGRESQL__NAME" \
+            -Fc -f "$W/authentik.dump"
+    # une sauvegarde qu'on ne sait pas relire n'est pas une sauvegarde
+    pg_restore -l "$W/authentik.dump" >/dev/null
+    # sans AUTHENTIK_SECRET_KEY, la base restauree est inutilisable
+    env | grep '^AUTHENTIK_' | sort > "$W/authentik-secrets.env"
+    if [ -n "${MEDIA_PATH:-}" ] && [ -d "$MEDIA_PATH" ]; then
+      MEDIA_REL="${MEDIA_PATH#/}"
+      tar -C / -czf "$W/media.tar.gz" "$MEDIA_REL" 2>/dev/null || true
+    fi
+    tar -C /work -czf "/work/ak-$TS.tar.gz" "ak-$TS"
+    age -r "$AGE_RECIPIENT" -o "/work/ak-$TS.tar.gz.age" "/work/ak-$TS.tar.gz"
+    rclone copyto "/work/ak-$TS.tar.gz.age" "$BACKUP_BUCKET/ak-$TS.tar.gz.age"
+    rclone delete --min-age "${RETENTION_DAYS}d" "$BACKUP_BUCKET/"
+    echo "sauvegarde ak-$TS envoyee"
+{{- end }}

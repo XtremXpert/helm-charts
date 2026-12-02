@@ -1,0 +1,14 @@
+apiVersion: v2
+name: authentik-backup
+description: Sauvegarde chiffrée de la base et du média Authentik, et restauration pour un standby
+type: application
+version: 0.1.0
+appVersion: "2026.8.7"
+home: https://github.com/XtremXpert/helm-charts
+keywords:
+  - authentik
+  - backup
+annotations:
+  catalog.cattle.io/display-name: Authentik — sauvegarde et standby
+  catalog.cattle.io/namespace: authentik
+  catalog.cattle.io/release-name: authentik-backup

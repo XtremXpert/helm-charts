@@ -1,0 +1,42 @@
+# Sauvegarde nocturne (ou horaire) d'Authentik : base, média, et les variables
+# d'environnement AUTHENTIK_* — sans la clé secrète, une base restaurée est
+# inutilisable (les champs chiffrés ne se déchiffrent plus).
+#
+# Le même chart sait restaurer : c'est ce qui rend un standby possible.
+
+# Les identifiants de la base viennent du secret Authentik lui-même.
+authentikSecret: authentik-secrets
+
+image:
+  repository: alpine
+  tag: "3.21"
+  pullPolicy: IfNotPresent
+
+backup:
+  enabled: false
+  schedule: "25 * * * *"
+  # Clé PUBLIQUE age. La privée doit être conservée hors du cluster.
+  ageRecipient: ""
+  bucket: pbs-vezina/authentik
+  s3Endpoint: https://s3.bhs.io.cloud.ovh.net
+  s3Region: bhs
+  existingSecret: authentik-backup-s3
+  retentionDays: 7
+  # Volume du média (icônes, fichiers) — facultatif.
+  mediaClaim: authentik-media
+  mediaMountPath: /media
+
+restore:
+  enabled: false
+  schedule: "40 * * * *"
+  ageIdentitySecret: authentik-age-identity
+  ageIdentityKey: authentik.agekey
+  # Base cible de la restauration (celle du standby).
+  targetSecret: authentik-secrets
+  mediaClaim: authentik-media
+  mediaMountPath: /media
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi

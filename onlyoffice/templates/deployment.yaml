@@ -20,6 +20,12 @@ spec:
       labels:
         app: {{ include "onlyoffice.fullname" . }}
     spec:
+      {{- if .Values.persistence.enabled }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "onlyoffice.fullname" .)) }}
+      {{- end }}
       containers:
         - name: documentserver
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -56,3 +62,8 @@ spec:
             failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+{{- if .Values.persistence.enabled }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/www/onlyoffice/Data
+{{- end }}

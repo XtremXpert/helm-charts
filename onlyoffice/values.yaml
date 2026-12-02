@@ -46,6 +46,16 @@ probes:
 
 service:
   type: ClusterIP
+
+# Persistance du Document Server. Facultative : sans volume, le pod repart
+# avec un cache vide a chaque redemarrage — aucune donnee utilisateur n'y vit,
+# mais les polices et les caches se reconstruisent a chaque fois.
+persistence:
+  enabled: false
+  storageClass: longhorn
+  size: 2Gi
+  # Reutiliser un PVC existant au lieu d'en creer un.
+  existingClaim: ""
   port: 80
 
 # Désactivé par défaut : sur vezina-local, le Document Server n'est pas exposé,
